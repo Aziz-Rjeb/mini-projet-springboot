@@ -1,0 +1,318 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Databases
+  auth-db:
+    image: postgres:15-alpine
+    container_name: fittrack-auth-db
+    environment:
+      POSTGRES_DB: authdb
+      POSTGRES_USER: fittrack
+      POSTGRES_PASSWORD: fittrack123
+    ports:
+      - "5435:5432"
+    volumes:
+      - auth-db-data:/var/lib/postgresql/data
+    networks:
+      - fittrack-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fittrack"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  workout-db:
+    image: postgres:15-alpine
+    container_name: fittrack-workout-db
+    environment:
+      POSTGRES_DB: workoutdb
+      POSTGRES_USER: fittrack
+      POSTGRES_PASSWORD: fittrack123
+    ports:
+      - "5436:5432"
+    volumes:
+      - workout-db-data:/var/lib/postgresql/data
+    networks:
+      - fittrack-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fittrack"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  metrics-db:
+    image: postgres:15-alpine
+    container_name: fittrack-metrics-db
+    environment:
+      POSTGRES_DB: metricsdb
+      POSTGRES_USER: fittrack
+      POSTGRES_PASSWORD: fittrack123
+    ports:
+      - "5437:5432"
+    volumes:
+      - metrics-db-data:/var/lib/postgresql/data
+    networks:
+      - fittrack-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fittrack"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  goal-db:
+    image: postgres:15-alpine
+    container_name: fittrack-goal-db
+    environment:
+      POSTGRES_DB: goaldb
+      POSTGRES_USER: fittrack
+      POSTGRES_PASSWORD: fittrack123
+    ports:
+      - "5438:5432"
+    volumes:
+      - goal-db-data:/var/lib/postgresql/data
+    networks:
+      - fittrack-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fittrack"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Zookeeper for Kafka
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: fittrack-zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    networks:
+      - fittrack-network
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "2181"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Kafka Broker
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: fittrack-kafka
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - fittrack-network
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  # Eureka Server
+  eureka-server:
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
+    container_name: fittrack-eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - fittrack-network
+    volumes:
+      - maven-cache:/root/.m2
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget --spider -q http://localhost:8761 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # Config Server
+  config-server:
+    build:
+      context: .
+      dockerfile: config-server/Dockerfile
+    container_name: fittrack-config-server
+    ports:
+      - "8888:8888"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - fittrack-network
+    volumes:
+      - maven-cache:/root/.m2
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget --spider -q http://localhost:8888 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # Auth Service
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    container_name: fittrack-auth-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      auth-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/authdb
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    networks:
+      - fittrack-network
+    volumes:
+      - maven-cache:/root/.m2
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget --spider -q http://localhost:8081/auth/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # Workout Service
+  workout-service:
+    build:
+      context: .
+      dockerfile: workout-service/Dockerfile
+    container_name: fittrack-workout-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      workout-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://workout-db:5432/workoutdb
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    networks:
+      - fittrack-network
+    volumes:
+      - maven-cache:/root/.m2
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget --spider -q http://localhost:8082/api/workouts/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # Body Metrics Service
+  body-metrics-service:
+    build:
+      context: .
+      dockerfile: body-metrics-service/Dockerfile
+    container_name: fittrack-body-metrics-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      metrics-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://metrics-db:5432/metricsdb
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    networks:
+      - fittrack-network
+    volumes:
+      - maven-cache:/root/.m2
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget --spider -q http://localhost:8083/api/weight/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # Goal Service
+  goal-service:
+    build:
+      context: .
+      dockerfile: goal-service/Dockerfile
+    container_name: fittrack-goal-service
+    ports:
+      - "8084:8084"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      goal-db:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      workout-service:
+        condition: service_healthy
+      body-metrics-service:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://goal-db:5432/goaldb
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    networks:
+      - fittrack-network
+    volumes:
+      - maven-cache:/root/.m2
+    healthcheck:
+      test: ["CMD", "sh", "-c", "wget --spider -q http://localhost:8084/api/goals/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: fittrack-api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      workout-service:
+        condition: service_healthy
+      body-metrics-service:
+        condition: service_healthy
+      goal-service:
+        condition: service_healthy
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    networks:
+      - fittrack-network
+    volumes:
+      - maven-cache:/root/.m2
+
+networks:
+  fittrack-network:
+    driver: bridge
+
+volumes:
+  auth-db-data:
+  workout-db-data:
+  metrics-db-data:
+  goal-db-data:
+  maven-cache:

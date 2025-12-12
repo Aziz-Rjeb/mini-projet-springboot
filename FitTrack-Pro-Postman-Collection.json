@@ -1,0 +1,613 @@
+{
+  "info": {
+    "name": "FitTrack Pro API",
+    "description": "Complete API collection for FitTrack Pro Microservices",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "john_doe",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Authentication",
+      "item": [
+        {
+          "name": "Register User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('token', response.token);",
+                  "    pm.collectionVariables.set('userId', response.username);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"john_doe\",\n  \"email\": \"john@example.com\",\n  \"password\": \"password123\",\n  \"fullName\": \"John Doe\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "register"]
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('token', response.token);",
+                  "    pm.collectionVariables.set('userId', response.username);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"john_doe\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Validate Token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/validate?token={{token}}",
+              "host": ["{{base_url}}"],
+              "path": ["auth", "validate"],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Exercises",
+      "item": [
+        {
+          "name": "Get All Exercises",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/exercises",
+              "host": ["{{base_url}}"],
+              "path": ["api", "exercises"]
+            }
+          }
+        },
+        {
+          "name": "Create Exercise - Bench Press",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bench Press\",\n  \"category\": \"Strength\",\n  \"muscleGroup\": \"Chest\",\n  \"equipment\": \"Barbell\",\n  \"description\": \"Classic chest exercise\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/exercises",
+              "host": ["{{base_url}}"],
+              "path": ["api", "exercises"]
+            }
+          }
+        },
+        {
+          "name": "Create Exercise - Squat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Squat\",\n  \"category\": \"Strength\",\n  \"muscleGroup\": \"Legs\",\n  \"equipment\": \"Barbell\",\n  \"description\": \"Compound leg exercise\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/exercises",
+              "host": ["{{base_url}}"],
+              "path": ["api", "exercises"]
+            }
+          }
+        },
+        {
+          "name": "Create Exercise - Deadlift",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Deadlift\",\n  \"category\": \"Strength\",\n  \"muscleGroup\": \"Back\",\n  \"equipment\": \"Barbell\",\n  \"description\": \"Full body compound movement\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/exercises",
+              "host": ["{{base_url}}"],
+              "path": ["api", "exercises"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Workouts",
+      "item": [
+        {
+          "name": "Create Workout Session",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const response = pm.response.json();",
+                  "    pm.collectionVariables.set('workoutId', response.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"date\": \"2024-12-01T10:00:00\",\n  \"duration\": 60,\n  \"notes\": \"Great morning workout\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/workouts",
+              "host": ["{{base_url}}"],
+              "path": ["api", "workouts"]
+            }
+          }
+        },
+        {
+          "name": "Add Exercise Set",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exerciseId\": 1,\n  \"setNumber\": 1,\n  \"reps\": 10,\n  \"weight\": 60.0,\n  \"notes\": \"Good form\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/workouts/{{workoutId}}/sets",
+              "host": ["{{base_url}}"],
+              "path": ["api", "workouts", "{{workoutId}}", "sets"]
+            }
+          }
+        },
+        {
+          "name": "Get User Workouts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/workouts/user/{{userId}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "workouts", "user", "{{userId}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Personal Records",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/records/user/{{userId}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "records", "user", "{{userId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Body Metrics",
+      "item": [
+        {
+          "name": "Log Weight Entry",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"weight\": 80.5,\n  \"date\": \"2024-12-01T08:00:00\",\n  \"notes\": \"Morning weight\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/weight",
+              "host": ["{{base_url}}"],
+              "path": ["api", "weight"]
+            }
+          }
+        },
+        {
+          "name": "Get Weight History",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/weight/user/{{userId}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "weight", "user", "{{userId}}"]
+            }
+          }
+        },
+        {
+          "name": "Log Body Measurement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"date\": \"2024-12-01T08:00:00\",\n  \"chest\": 100.0,\n  \"waist\": 85.0,\n  \"hips\": 95.0,\n  \"arms\": 35.0,\n  \"legs\": 60.0,\n  \"notes\": \"Weekly measurement\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/measurements",
+              "host": ["{{base_url}}"],
+              "path": ["api", "measurements"]
+            }
+          }
+        },
+        {
+          "name": "Log Daily Metrics",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"date\": \"2024-12-01\",\n  \"steps\": 10000,\n  \"calories\": 2500,\n  \"sleep\": 7.5,\n  \"notes\": \"Good active day\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/daily-metrics",
+              "host": ["{{base_url}}"],
+              "path": ["api", "daily-metrics"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Goals & Progress",
+      "item": [
+        {
+          "name": "Create Goal - Weight Loss",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"type\": \"WEIGHT_LOSS\",\n  \"targetValue\": 75.0,\n  \"currentValue\": 80.5,\n  \"deadline\": \"2025-03-01\",\n  \"description\": \"Lose 5.5 kg for summer\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/goals",
+              "host": ["{{base_url}}"],
+              "path": ["api", "goals"]
+            }
+          }
+        },
+        {
+          "name": "Create Goal - Strength",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"type\": \"STRENGTH\",\n  \"targetValue\": 100.0,\n  \"currentValue\": 60.0,\n  \"deadline\": \"2025-06-01\",\n  \"description\": \"Bench press 100kg\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/goals",
+              "host": ["{{base_url}}"],
+              "path": ["api", "goals"]
+            }
+          }
+        },
+        {
+          "name": "Get User Goals",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/goals/user/{{userId}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "goals", "user", "{{userId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Goal Progress",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentValue\": 79.0\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/goals/1/progress",
+              "host": ["{{base_url}}"],
+              "path": ["api", "goals", "1", "progress"]
+            }
+          }
+        },
+        {
+          "name": "Get Progress Report (Feign + Circuit Breaker)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/goals/progress-report/{{userId}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "goals", "progress-report", "{{userId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Health Checks",
+      "item": [
+        {
+          "name": "Eureka Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8761",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8761"
+            }
+          }
+        },
+        {
+          "name": "Auth Service Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8081/auth/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8081",
+              "path": ["auth", "health"]
+            }
+          }
+        },
+        {
+          "name": "Workout Service Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/workouts/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "workouts", "health"]
+            }
+          }
+        },
+        {
+          "name": "Body Metrics Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/weight/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "weight", "health"]
+            }
+          }
+        },
+        {
+          "name": "Goal Service Health",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/goals/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "goals", "health"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+

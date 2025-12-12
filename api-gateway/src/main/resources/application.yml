@@ -1,0 +1,55 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        # Auth Service Routes
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/auth/**
+          filters:
+            - AuthenticationFilter
+
+        # Workout Service Routes
+        - id: workout-service
+          uri: lb://workout-service
+          predicates:
+            - Path=/api/workouts/**, /api/exercises/**, /api/records/**
+          filters:
+            - AuthenticationFilter
+
+        # Body Metrics Service Routes
+        - id: body-metrics-service
+          uri: lb://body-metrics-service
+          predicates:
+            - Path=/api/weight/**, /api/measurements/**, /api/daily-metrics/**
+          filters:
+            - AuthenticationFilter
+
+        # Goal Service Routes
+        - id: goal-service
+          uri: lb://goal-service
+          predicates:
+            - Path=/api/goals/**
+          filters:
+            - AuthenticationFilter
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+
+jwt:
+  secret: fittrackprosecretkeyfittrackprosecretkeyfittrackprosecretkey
+
